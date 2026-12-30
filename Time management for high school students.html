@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظمي Pro — محرك جدولة متتالية بالمعدلات وإثبات إنجاز</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0f4c81;
+      --primary-ink: #ffffff;
+      --accent: #0d9488;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+      --radius: 14px;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+    }
+
+    body.dark {
+      --bg: #070d19;
+      --surface: #0f172a;
+      --surface-2: #162238;
+      --surface-3: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2c3e58;
+      --primary: #38bdf8;
+      --primary-ink: #041220;
+      --accent: #2dd4bf;
+      --ok-bg: #052e22;
+      --ok-border: #10b981;
+      --ok-text: #a7f3d0;
+      --warn-bg: #2d1f06;
+      --warn-border: #f59e0b;
+      --warn-text: #fde68a;
+      --err-bg: #2f0d14;
+      --err-border: #f43f5e;
+      --err-text: #fecdd3;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Tajawal", "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top right, rgba(13, 148, 136, 0.08), transparent 45%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .app { max-width: 1280px; margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .layout { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      body { padding: 10px; }
+    }
+
+    h1 { margin: 0; font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+    h2 { margin: 0 0 10px; font-size: 1.04rem; font-weight: 800; }
+    h3 { margin: 0 0 8px; font-size: 0.94rem; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .mono { font-variant-numeric: tabular-nums; }
+
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 11px;
+    }
+    input:focus, select:focus, button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+    button { cursor: pointer; font-weight: 700; transition: transform 0.1s ease, filter 0.15s ease; }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .btn-accent { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .btn-danger { background: transparent; color: var(--err-text); border-color: var(--err-border); padding: 5px 10px; font-size: 0.8rem; }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi .k-label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .k-val { font-size: 1.3rem; font-weight: 800; margin-top: 2px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .p-high { background: #fee2e2; color: #991b1b; }
+    .p-medium { background: #fef3c7; color: #92400e; }
+    .p-low { background: #dcfce7; color: #166534; }
+    body.dark .p-high { background: #450a0a; color: #fca5a5; }
+    body.dark .p-medium { background: #451a03; color: #fcd34d; }
+    body.dark .p-low { background: #052e16; color: #86efac; }
+
+    .banner {
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .banner.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+
+    .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .list-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .slot-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-right: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+    .slot-card.done {
+      border-right-color: var(--ok-border);
+      background: var(--ok-bg);
+    }
+    .break-row {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .wait-card {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .pace-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .pace-table th, .pace-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: right;
+    }
+    .pace-table input { width: 76px; padding: 5px 7px; }
+
+    .thumb {
+      width: 64px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--ok-border);
+    }
+    .hidden { display: none !important; }
+    details > summary { cursor: pointer; font-weight: 800; font-size: 0.94rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="card between">
+      <div>
+        <div class="row">
+          <h1>منظمي Pro</h1>
+          <span class="pill" style="background:var(--surface-2);border-color:var(--border);color:var(--accent);">
+            تقدير بالمعدلات • جدولة متتالية • إثبات SHA-256
+          </span>
+        </div>
+        <p class="muted" style="margin:4px 0 0;">
+          كل مهمة تُحسب بـ <strong>الكمية × معدل الوحدة للمجال × المعايرة</strong> وتُرص ورا بعض داخل فترات فراغك الفعلية دون تداخل.
+        </p>
+      </div>
+      <div class="row">
+        <button id="presetBtn" type="button" class="btn-accent btn-sm">سيناريو: 30 رياضة + 100 فيزياء + 20 كيمياء + جيم</button>
+        <button id="exportBtn" type="button" class="btn-ghost btn-sm">تصدير JSON</button>
+        <label class="btn-ghost btn-sm" style="cursor:pointer;">
+          استيراد JSON
+          <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+        <button id="resetBtn" type="button" class="btn-ghost btn-sm">إعادة ضبط</button>
+        <button id="themeBtn" type="button" class="btn-primary btn-sm">الوضع الليلي</button>
+      </div>
+    </header>
+
+    <section class="grid-4">
+      <div class="kpi"><div class="k-label">فراغ اليوم المتاح</div><div id="kpiTodayFree" class="k-val mono">0 د</div></div>
+      <div class="kpi"><div class="k-label">مهام اليوم المجدولة</div><div id="kpiTodayTasks" class="k-val mono">0</div></div>
+      <div class="kpi"><div class="k-label">غداً + الانتظار</div><div id="kpiTomorrowTotal" class="k-val mono">0</div></div>
+      <div class="kpi"><div class="k-label">مكتمل بإثبات صورة</div><div id="kpiDone" class="k-val mono">0 / 0</div></div>
+    </section>
+
+    <div id="banner" class="banner" role="status" aria-live="polite"></div>
+
+    <div class="layout">
+      <aside style="display:grid; gap:14px;">
+        <!-- Add Task -->
+        <section class="card">
+          <h2>1. إضافة مهمة (مذاكرة أو رياضة)</h2>
+          <form id="taskForm" style="display:grid; gap:9px;">
+            <input id="taskTitle" type="text" required placeholder="مثال: حل مسائل، شيت مراجعة، تمرين صدر" />
+            <div class="grid-2">
+              <input id="taskQty" type="number" min="0.5" step="0.5" placeholder="الكمية (مثال: 30 أو 100)" />
+              <select id="taskUnit" aria-label="وحدة القياس">
+                <option value="auto">وحدة تلقائية حسب المجال</option>
+                <option value="question">سؤال/مسألة</option>
+                <option value="page">صفحة</option>
+                <option value="exercise">تمرين</option>
+                <option value="set">مجموعة</option>
+                <option value="sheet">موضوع/شيت</option>
+                <option value="minute">دقيقة</option>
+              </select>
+            </div>
+            <div class="grid-2">
+              <select id="taskDomain" aria-label="المجال">
+                <option value="math">الرياضيات (مادة)</option>
+                <option value="physics">الفيزياء</option>
+                <option value="chemistry">الكيمياء</option>
+                <option value="biology">الأحياء / النظري</option>
+                <option value="coding">البرمجة / التحليل</option>
+                <option value="gym">الرياضة البدنية / الجيم</option>
+              </select>
+              <select id="taskPriority" aria-label="الأولوية">
+                <option value="high">أولوية: عالية</option>
+                <option value="medium" selected>أولوية: متوسطة</option>
+                <option value="low">أولوية: منخفضة</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary">+ إضافة وحساب المدة</button>
+          </form>
+
+          <ul id="taskQueue" class="list" style="margin-top:12px; max-height:300px; overflow:auto;"></ul>
+        </section>
+
+        <!-- Free Slots -->
+        <section class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <h2 style="margin:0;">2. فترات الفراغ</h2>
+            <div class="tabs">
+              <button id="slotTabToday" type="button" class="btn-sm tab active">اليوم</button>
+              <button id="slotTabTomorrow" type="button" class="btn-sm tab">غداً</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:8px;">
+            <button type="button" class="btn-ghost btn-sm" onclick="applySlotTemplate('4h')">قالب 4 ساعات</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="applySlotTemplate('split')">فترتان (صباح/مساء)</button>
+            <button id="copyTodaySlotsBtn" type="button" class="btn-accent btn-sm hidden">نسخ فترات اليوم</button>
+          </div>
+
+          <form id="slotForm" class="grid-3" style="margin-bottom:9px;">
+            <input id="slotStart" type="time" value="16:00" required aria-label="بداية الفترة" />
+            <input id="slotEnd" type="time" value="20:00" required aria-label="نهاية الفترة" />
+            <button type="submit" class="btn-primary btn-sm">+ فترة</button>
+          </form>
+
+          <ul id="slotList" class="list"></ul>
+
+          <div class="row" style="margin-top:10px;">
+            <label class="muted" for="breakInput">فاصل راحة (د):</label>
+            <input id="breakInput" type="number" min="0" max="60" step="5" value="10" style="width:76px;" />
+            <button id="recomputeBtn" type="button" class="btn-accent btn-sm" style="margin-right:auto;">إعادة الجدولة</button>
+          </div>
+        </section>
+
+        <!-- Domain Pace & Calibration Drawer -->
+        <section class="card">
+          <details open>
+            <summary>3. معدلات السرعة (دقيقة/وحدة) والمعايرة التاريخية</summary>
+            <div style="margin-top:10px; overflow:auto;">
+              <table class="pace-table">
+                <thead>
+                  <tr>
+                    <th>المجال</th>
+                    <th>د/وحدة</th>
+                    <th>معايرة</th>
+                  </tr>
+                </thead>
+                <tbody id="paceRows"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      </aside>
+
+      <!-- Timeline Panel -->
+      <section class="card">
+        <div class="between" style="border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:12px;">
+          <div class="tabs">
+            <button id="viewToday" type="button" class="btn-sm tab active">اليوم</button>
+            <button id="viewTomorrow" type="button" class="btn-sm tab">
+              غداً <span id="badgeTomorrow" class="pill" style="background:var(--warn-bg);color:var(--warn-text);">0</span>
+            </button>
+            <button id="viewWaiting" type="button" class="btn-sm tab">
+              الانتظار <span id="badgeWaiting" class="pill" style="background:var(--err-bg);color:var(--err-text);">0</span>
+            </button>
+          </div>
+          <span id="planStats" class="muted mono"></span>
+        </div>
+
+        <div id="panelToday" style="display:grid; gap:8px;"></div>
+
+        <div id="panelTomorrow" class="hidden" style="display:grid; gap:10px;">
+          <div class="card" style="background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn-text);padding:11px 13px;">
+            <div class="between">
+              <span style="font-size:0.86rem;font-weight:700;">
+                جدولة غداً تلتزم بفترات الفراغ المحددة له فقط ولا تقتحم أوقاتك المشغولة.
+              </span>
+              <div class="row">
+                <button id="copyTomorrowPanelBtn" type="button" class="btn-primary btn-sm">نسخ فترات اليوم</button>
+                <button id="addTomorrow90Btn" type="button" class="btn-ghost btn-sm">+ 90 د لغداً</button>
+              </div>
+            </div>
+          </div>
+          <div id="tomorrowSlotsList" style="display:grid; gap:8px;"></div>
+        </div>
+
+        <div id="panelWaiting" class="hidden" style="display:grid; gap:8px;">
+          <p class="muted" style="margin:0;">
+            قائمة الانتظار (بانتظار إضافة فترة): المهام التي تجاوزت سعة اليوم وغداً مجتمعة.
+          </p>
+          <div id="waitingList" style="display:grid; gap:8px;"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'monazzami_pro_v3_state';
+
+      const DOMAINS = {
+        math:      { label: 'الرياضيات (مادة)',   defaultPace: 5.0,  defaultUnit: 'question', sheetMult: 6 },
+        physics:   { label: 'الفيزياء',           defaultPace: 3.5,  defaultUnit: 'question', sheetMult: 8 },
+        chemistry: { label: 'الكيمياء',           defaultPace: 4.2,  defaultUnit: 'question', sheetMult: 6 },
+        biology:   { label: 'الأحياء / النظري',   defaultPace: 4.0,  defaultUnit: 'page',     sheetMult: 5 },
+        coding:    { label: 'البرمجة / التحليل',  defaultPace: 18.0, defaultUnit: 'exercise', sheetMult: 2 },
+        gym:       { label: 'الرياضة البدنية / الجيم', defaultPace: 11.0, defaultUnit: 'set', sheetMult: 3 }
+      };
+
+      const UNIT_LABELS = {
+        question: 'سؤال/مسألة',
+        page: 'صفحة',
+        exercise: 'تمرين',
+        set: 'مجموعة',
+        sheet: 'موضوع/شيت',
+        minute: 'دقيقة'
+      };
+
+      const PRIO_ORDER = { high: 3, medium: 2, low: 1 };
+      const PRIO_LABEL = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
+      const PRIO_CLASS = { high: 'p-high', medium: 'p-medium', low: 'p-low' };
+
+      function createDefaultState() {
+        const paces = {};
+        const calibration = {};
+        for (const key of Object.keys(DOMAINS)) {
+          paces[key] = DOMAINS[key].defaultPace;
+          calibration[key] = 1.0;
+        }
+        return {
+          theme: 'light',
+          slotTab: 'today',
+          viewTab: 'today',
+          breakMin: 10,
+          paces,
+          calibration,
+          usedHashes: [],
+          todaySlots: [{ id: 'ts_1', start: '16:00', end: '20:00' }],
+          tomorrowSlots: [{ id: 'tm_1', start: '16:00', end: '19:00' }],
+          tasks: [
+            { id: 'task_math', title: 'مسائل رياضية', quantity: 30, unit: 'question', domain: 'math', priority: 'high', proof: null },
+            { id: 'task_chem', title: 'أسئلة كيمياء', quantity: 20, unit: 'question', domain: 'chemistry', priority: 'medium', proof: null },
+            { id: 'task_phys', title: 'أسئلة فيزياء', quantity: 100, unit: 'question', domain: 'physics', priority: 'medium', proof: null },
+            { id: 'task_gym', title: 'تمارين جيم', quantity: 4, unit: 'set', domain: 'gym', priority: 'low', proof: null }
+          ],
+          schedule: { today: [], tomorrow: [], waiting: [] }
+        };
+      }
+
+      function clamp(num, min, max) {
+        return Math.max(min, Math.min(max, num));
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      function normalizeDigits(str) {
+        return String(str || '')
+          .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+          .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+          .replace(/٫/g, '.')
+          .replace(/،/g, ',');
+      }
+
+      function toMinutes(hhmm) {
+        const parts = String(hhmm || '00:00').split(':').map(Number);
+        const h = Number.isFinite(parts[0]) ? parts[0] : 0;
+        const m = Number.isFinite(parts[1]) ? parts[1] : 0;
+        return h * 60 + m;
+      }
+
+      function toClock(mins) {
+        const normalized = ((Math.round(mins) % 1440) + 1440) % 1440;
+        const h = String(Math.floor(normalized / 60)).padStart(2, '0');
+        const m = String(normalized % 60).padStart(2, '0');
+        return `${h}:${m}`;
+      }
+
+      function formatDuration(mins) {
+        const total = Math.max(0, Math.round(mins));
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        if (h > 0 && m > 0) return `${h} س ${m} د`;
+        if (h > 0) return `${h} س`;
+        return `${m} د`;
+      }
+
+      function safeLoadState() {
+        const fallback = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+          return {
+            ...fallback,
+            ...parsed,
+            paces: { ...fallback.paces, ...(parsed.paces || {}) },
+            calibration: { ...fallback.calibration, ...(parsed.calibration || {}) },
+            usedHashes: Array.isArray(parsed.usedHashes) ? parsed.usedHashes : [],
+            todaySlots: Array.isArray(parsed.todaySlots) ? parsed.todaySlots : fallback.todaySlots,
+            tomorrowSlots: Array.isArray(parsed.tomorrowSlots) ? parsed.tomorrowSlots : fallback.tomorrowSlots,
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : fallback.tasks,
+            schedule: parsed.schedule && typeof parsed.schedule === 'object'
+              ? parsed.schedule
+              : fallback.schedule
+          };
+        } catch (err) {
+          console.warn('State recovery fallback:', err);
+          return fallback;
+        }
+      }
+
+      let state = safeLoadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Unable to persist state:', err);
+        }
+      }
+
+      function showBanner(kind, message) {
+        const banner = document.getElementById('banner');
+        banner.className = `banner show ${kind}`;
+        banner.textContent = message;
+      }
+
+      /**
+       * Pace-based duration engine: NEVER assigns equal durations to different
+       * quantities or domains.
+       */
+      function calculateDuration(task) {
+        const domainKey = DOMAINS[task.domain] ? task.domain : 'math';
+        const domainCfg = DOMAINS[domainKey];
+        const pace = clamp(Number(state.paces[domainKey]) || domainCfg.defaultPace, 0.5, 180);
+        const calibration = clamp(Number(state.calibration[domainKey]) || 1.0, 0.6, 1.6);
+
+        let qty = Number(task.quantity);
+        let unit = task.unit || 'auto';
+        let source = 'explicit';
+
+        if (!Number.isFinite(qty) || qty <= 0) {
+          const normTitle = normalizeDigits(task.title).toLowerCase();
+          const match = normTitle.match(/(\d+(?:[.,]\d+)?)/);
+          if (match) {
+            qty = parseFloat(match[1].replace(',', '.'));
+            source = 'title';
+          } else {
+            qty = domainKey === 'gym' ? 3 : 10;
+            source = 'default';
+          }
+        }
+
+        const resolvedUnit = unit === 'auto' ? domainCfg.defaultUnit : unit;
+        const unitLabel = UNIT_LABELS[resolvedUnit] || UNIT_LABELS.question;
+
+        let baseMinutes;
+        if (resolvedUnit === 'minute') {
+          baseMinutes = qty;
+        } else if (resolvedUnit === 'sheet') {
+          baseMinutes = qty * pace * domainCfg.sheetMult;
+        } else {
+          baseMinutes = qty * pace;
+        }
+
+        const minutes = clamp(Math.round(baseMinutes * calibration), 5, 1440);
+        const effectiveRate = resolvedUnit === 'minute'
+          ? 1
+          : (resolvedUnit === 'sheet' ? pace * domainCfg.sheetMult : pace);
+
+        const formula = resolvedUnit === 'minute'
+          ? `${qty} د × معايرة ${calibration.toFixed(2)} = ${minutes} د`
+          : `${qty} ${unitLabel} × ${effectiveRate.toFixed(1)} د × ${calibration.toFixed(2)} = ${minutes} د`;
+
+        return { minutes, formula, qty, unitLabel, calibration, source };
+      }
+
+      function packIntoSlots(items, slots, breakMin) {
+        const windows = slots
+          .map(s => ({ start: toMinutes(s.start), end: toMinutes(s.end), cursor: toMinutes(s.start) }))
+          .filter(w => w.end > w.start)
+          .sort((a, b) => a.start - b.start);
+
+        const entries = [];
+        const overflow = [];
+        let wIdx = 0;
+
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          let placed = false;
+
+          while (wIdx < windows.length) {
+            const win = windows[wIdx];
+            if (win.cursor + item.minutes <= win.end) {
+              entries.push({
+                type: 'task',
+                taskId: item.id,
+                title: item.title,
+                domain: item.domain,
+                priority: item.priority,
+                minutes: item.minutes,
+                formula: item.formula,
+                start: win.cursor,
+                end: win.cursor + item.minutes
+              });
+              win.cursor += item.minutes;
+              placed = true;
+
+              if (i < items.length - 1 && breakMin > 0 && win.cursor + breakMin <= win.end) {
+                entries.push({
+                  type: 'break',
+                  minutes: breakMin,
+                  start: win.cursor,
+                  end: win.cursor + breakMin
+                });
+                win.cursor += breakMin;
+              }
+              break;
+            }
+            wIdx++;
+          }
+
+          if (!placed) overflow.push(item);
+        }
+
+        return { entries, overflow };
+      }
+
+      function recomputeSchedule() {
+        const ordered = [...state.tasks]
+          .sort((a, b) => (PRIO_ORDER[b.priority] || 2) - (PRIO_ORDER[a.priority] || 2))
+          .map(task => {
+            const calc = calculateDuration(task);
+            return {
+              id: task.id,
+              title: task.title,
+              domain: task.domain,
+              priority: task.priority,
+              minutes: calc.minutes,
+              formula: calc.formula
+            };
+          });
+
+        const breakMin = clamp(Number(state.breakMin) || 0, 0, 60);
+        const todayPack = packIntoSlots(ordered, state.todaySlots, breakMin);
+        const tomorrowPack = packIntoSlots(todayPack.overflow, state.tomorrowSlots, breakMin);
+
+        state.schedule = {
+          today: todayPack.entries,
+          tomorrow: tomorrowPack.entries,
+          waiting: tomorrowPack.overflow
+        };
+        saveState();
+      }
+
+      async function computeSha256Hex(file) {
+        const buffer = await file.arrayBuffer();
+        if (window.crypto && window.crypto.subtle) {
+          const digest = await window.crypto.subtle.digest('SHA-256', buffer);
+          return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        const bytes = new Uint8Array(buffer);
+        let hash = 2166136261;
+        for (let i = 0; i < bytes.length; i++) {
+          hash ^= bytes[i];
+          hash = Math.imul(hash, 16777619);
+        }
+        return `fnv_${file.size}_${(hash >>> 0).toString(16)}`;
+      }
+
+      window.handleProofUpload = async function (taskId, inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+
+        if (!file.type || !file.type.startsWith('image/')) {
+          showBanner('err', 'مرفوض: يجب إرفاق صورة صحيحة لإثبات الإنجاز.');
+          inputEl.value = '';
+          return;
+        }
+        if (file.size < 4 * 1024) {
+          showBanner('err', 'مرفوض: حجم الصورة صغير جداً.');
+          inputEl.value = '';
+          return;
+        }
+
+        try {
+          const digest = await computeSha256Hex(file);
+          if (state.usedHashes.includes(digest)) {
+            showBanner('err', 'مرفوض: هذه الصورة مستخدمة مسبقاً (حارس التكرار SHA-256).');
+            inputEl.value = '';
+            return;
+          }
+
+          const actualInput = document.getElementById(`actual_${taskId}`);
+          const actualMin = actualInput && Number(actualInput.value) > 0 ? Number(actualInput.value) : null;
+
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+
+          const task = state.tasks.find(t => t.id === taskId);
+          if (!task) return;
+
+          const calc = calculateDuration(task);
+          let calNote = '';
+          if (actualMin && calc.minutes > 0) {
+            const ratio = actualMin / calc.minutes;
+            const prev = Number(state.calibration[task.domain]) || 1.0;
+            const updated = clamp(prev * 0.7 + ratio * 0.3, 0.6, 1.6);
+            state.calibration[task.domain] = Number(updated.toFixed(2));
+            calNote = ` • معايرة «${DOMAINS[task.domain].label}» أصبحت ${state.calibration[task.domain].toFixed(2)}×`;
+          }
+
+          task.proof = {
+            dataUrl,
+            actualMin,
+            hash: digest.slice(0, 12),
+            time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+          };
+          state.usedHashes.push(digest);
+
+          recomputeSchedule();
+          render();
+          showBanner('ok', `تم إثبات إنجاز «${task.title}»${calNote}.`);
+        } catch (err) {
+          console.error(err);
+          showBanner('err', 'تعذر معالجة صورة الإثبات.');
+        }
+      };
+
+      window.removeTask = function (taskId) {
+        state.tasks = state.tasks.filter(t => t.id !== taskId);
+        recomputeSchedule();
+        render();
+      };
+
+      window.removeSlot = function (slotId) {
+        if (state.slotTab === 'today') {
+          state.todaySlots = state.todaySlots.filter(s => s.id !== slotId);
+        } else {
+          state.tomorrowSlots = state.tomorrowSlots.filter(s => s.id !== slotId);
+        }
+        recomputeSchedule();
+        render();
+      };
+
+      window.updateDomainPace = function (domainKey, rawVal) {
+        if (!DOMAINS[domainKey]) return;
+        const val = parseFloat(normalizeDigits(rawVal));
+        if (!Number.isFinite(val) || val <= 0) return;
+        state.paces[domainKey] = clamp(val, 0.5, 180);
+        recomputeSchedule();
+        render();
+        showBanner('ok', `تم تحديث معدل «${DOMAINS[domainKey].label}» إلى ${state.paces[domainKey]} د/وحدة.`);
+      };
+
+      window.applySlotTemplate = function (mode) {
+        const templates = mode === 'split'
+          ? [
+              { id: `s_${Date.now()}_a`, start: '09:00', end: '11:30' },
+              { id: `s_${Date.now()}_b`, start: '17:00', end: '20:00' }
+            ]
+          : [{ id: `s_${Date.now()}_4h`, start: '16:00', end: '20:00' }];
+
+        if (state.slotTab === 'today') state.todaySlots = templates;
+        else state.tomorrowSlots = templates;
+        recomputeSchedule();
+        render();
+        showBanner('ok', 'تم تطبيق قالب فترات الفراغ.');
+      };
+
+      function copyTodaySlotsToTomorrow() {
+        state.tomorrowSlots = state.todaySlots.map((s, idx) => ({
+          id: `tm_copy_${Date.now()}_${idx}`,
+          start: s.start,
+          end: s.end
+        }));
+        recomputeSchedule();
+        render();
+        showBanner('ok', 'تم نسخ فترات فراغ اليوم إلى غداً.');
+      }
+
+      function render() {
+        document.body.classList.toggle('dark', state.theme === 'dark');
+        document.getElementById('themeBtn').textContent = state.theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
+        document.getElementById('breakInput').value = String(state.breakMin);
+
+        // Slot tabs
+        const slotIsToday = state.slotTab === 'today';
+        document.getElementById('slotTabToday').classList.toggle('active', slotIsToday);
+        document.getElementById('slotTabTomorrow').classList.toggle('active', !slotIsToday);
+        document.getElementById('copyTodaySlotsBtn').classList.toggle('hidden', slotIsToday);
+
+        // View tabs
+        const v = state.viewTab;
+        document.getElementById('viewToday').classList.toggle('active', v === 'today');
+        document.getElementById('viewTomorrow').classList.toggle('active', v === 'tomorrow');
+        document.getElementById('viewWaiting').classList.toggle('active', v === 'waiting');
+        document.getElementById('panelToday').classList.toggle('hidden', v !== 'today');
+        document.getElementById('panelTomorrow').classList.toggle('hidden', v !== 'tomorrow');
+        document.getElementById('panelWaiting').classList.toggle('hidden', v !== 'waiting');
+
+        // KPIs
+        const todayFree = state.todaySlots.reduce((acc, s) => acc + Math.max(0, toMinutes(s.end) - toMinutes(s.start)), 0);
+        const todayTaskCount = state.schedule.today.filter(e => e.type === 'task').length;
+        const tomorrowTaskCount = state.schedule.tomorrow.filter(e => e.type === 'task').length;
+        const waitingCount = state.schedule.waiting.length;
+        const doneCount = state.tasks.filter(t => Boolean(t.proof)).length;
+        const totalEst = state.tasks.reduce((acc, t) => acc + calculateDuration(t).minutes, 0);
+
+        document.getElementById('kpiTodayFree').textContent = formatDuration(todayFree);
+        document.getElementById('kpiTodayTasks').textContent = String(todayTaskCount);
+        document.getElementById('kpiTomorrowTotal').textContent = String(tomorrowTaskCount + waitingCount);
+        document.getElementById('kpiDone').textContent = `${doneCount} / ${state.tasks.length}`;
+        document.getElementById('badgeTomorrow').textContent = String(tomorrowTaskCount);
+        document.getElementById('badgeWaiting').textContent = String(waitingCount);
+        document.getElementById('planStats').textContent = `إجمالي التقدير: ${formatDuration(totalEst)} • متاح اليوم: ${formatDuration(todayFree)}`;
+
+        // Task Queue
+        document.getElementById('taskQueue').innerHTML = state.tasks.map(t => {
+          const calc = calculateDuration(t);
+          const dCfg = DOMAINS[t.domain] || DOMAINS.math;
+          return `
+            <li class="list-item">
+              <div class="between">
+                <strong>${escapeHtml(t.title)}</strong>
+                <button type="button" class="btn-danger" onclick="removeTask('${escapeHtml(t.id)}')">حذف</button>
+              </div>
+              <div class="row" style="margin-top:6px;">
+                <span class="pill ${PRIO_CLASS[t.priority] || 'p-medium'}">${PRIO_LABEL[t.priority] || 'متوسطة'}</span>
+                <span class="pill" style="background:var(--surface);border-color:var(--border);">${escapeHtml(dCfg.label)}</span>
+                <span class="pill mono" style="background:var(--primary);color:var(--primary-ink);">${formatDuration(calc.minutes)}</span>
+              </div>
+              <div class="muted mono" style="margin-top:4px;font-size:0.78rem;">${escapeHtml(calc.formula)}</div>
+            </li>`;
+        }).join('') || '<li class="muted" style="text-align:center;">لا توجد مهام بعد.</li>';
+
+        // Slots List
+        const activeSlots = slotIsToday ? state.todaySlots : state.tomorrowSlots;
+        document.getElementById('slotList').innerHTML = activeSlots.map(s => {
+          const span = Math.max(0, toMinutes(s.end) - toMinutes(s.start));
+          return `
+            <li class="list-item between">
+              <span class="mono"><strong>${toClock(toMinutes(s.start))} — ${toClock(toMinutes(s.end))}</strong> (${formatDuration(span)})</span>
+              <button type="button" class="btn-danger" onclick="removeSlot('${escapeHtml(s.id)}')">حذف</button>
+            </li>`;
+        }).join('') || '<li class="muted" style="text-align:center;">لا توجد فترات فراغ.</li>';
+
+        // Pace Table
+        document.getElementById('paceRows').innerHTML = Object.entries(DOMAINS).map(([key, cfg]) => `
+          <tr>
+            <td>${escapeHtml(cfg.label)}</td>
+            <td><input type="number" step="0.5" min="0.5" max="180" value="${state.paces[key]}" onchange="updateDomainPace('${key}', this.value)" /></td>
+            <td class="mono">${Number(state.calibration[key] || 1).toFixed(2)}×</td>
+          </tr>`).join('');
+
+        // Today Panel
+        document.getElementById('panelToday').innerHTML = state.schedule.today.map(entry => {
+          if (entry.type === 'break') {
+            return `<div class="break-row mono"><span>راحة (${entry.minutes} د)</span><span>${toClock(entry.start)} — ${toClock(entry.end)}</span></div>`;
+          }
+          const task = state.tasks.find(t => t.id === entry.taskId);
+          const done = Boolean(task && task.proof);
+          return `
+            <div class="slot-card ${done ? 'done' : ''}">
+              <div style="display:grid;gap:3px;">
+                <div class="row">
+                  <strong>${escapeHtml(entry.title)}</strong>
+                  <span class="pill ${PRIO_CLASS[entry.priority] || 'p-medium'}">${PRIO_LABEL[entry.priority] || 'متوسطة'}</span>
+                  ${done ? '<span class="pill" style="background:var(--ok-border);color:#fff;">مكتمل</span>' : ''}
+                </div>
+                <div class="mono" style="font-size:0.86rem;">
+                  <strong>${toClock(entry.start)} — ${toClock(entry.end)}</strong> • ${formatDuration(entry.minutes)} • ${escapeHtml((DOMAINS[entry.domain] || DOMAINS.math).label)}
+                </div>
+                <div class="muted mono" style="font-size:0.78rem;">${escapeHtml(entry.formula)}</div>
+              </div>
+              <div class="row">
+                ${done
+                  ? `<img src="${task.proof.dataUrl}" alt="إثبات الإنجاز" class="thumb" />
+                     <span class="muted mono" style="font-size:0.78rem;">${escapeHtml(task.proof.time)} • #${escapeHtml(task.proof.hash)}${task.proof.actualMin ? ` • فعلي ${task.proof.actualMin} د` : ''}</span>`
+                  : `<input id="actual_${escapeHtml(entry.taskId)}" type="number" min="1" max="600" placeholder="فعلي (د)" style="width:94px;font-size:0.8rem;" />
+                     <label class="btn-primary btn-sm" style="cursor:pointer;">
+                       إرفاق صورة
+                       <input type="file" accept="image/*" class="hidden" onchange="handleProofUpload('${escapeHtml(entry.taskId)}', this)" />
+                     </label>`
+                }
+              </div>
+            </div>`;
+        }).join('') || '<p class="muted" style="text-align:center;padding:20px;">أضف فترات فراغ ومهام لعرض جدول اليوم.</p>';
+
+        // Tomorrow Panel
+        document.getElementById('tomorrowSlotsList').innerHTML = state.schedule.tomorrow.map(entry => {
+          if (entry.type === 'break') {
+            return `<div class="break-row mono"><span>راحة غداً (${entry.minutes} د)</span><span>${toClock(entry.start)} — ${toClock(entry.end)}</span></div>`;
+          }
+          return `
+            <div class="slot-card">
+              <div>
+                <strong>${escapeHtml(entry.title)}</strong>
+                <div class="mono" style="font-size:0.85rem;">غداً ${toClock(entry.start)} — ${toClock(entry.end)} • ${formatDuration(entry.minutes)}</div>
+                <div class="muted mono" style="font-size:0.78rem;">${escapeHtml(entry.formula)}</div>
+              </div>
+              <span class="pill ${PRIO_CLASS[entry.priority] || 'p-medium'}">${PRIO_LABEL[entry.priority] || 'متوسطة'}</span>
+            </div>`;
+        }).join('') || '<p class="muted" style="text-align:center;">لا توجد مهام مُرحّلة داخل فترات غداً.</p>';
+
+        // Waiting Panel
+        document.getElementById('waitingList').innerHTML = state.schedule.waiting.map(item => `
+          <div class="wait-card between">
+            <div>
+              <strong>${escapeHtml(item.title)}</strong>
+              <div class="mono" style="font-size:0.83rem;">تحتاج ${formatDuration(item.minutes)} • ${escapeHtml(item.formula)}</div>
+            </div>
+            <span class="pill ${PRIO_CLASS[item.priority] || 'p-medium'}">${PRIO_LABEL[item.priority] || 'متوسطة'}</span>
+          </div>`).join('') || '<p class="muted" style="text-align:center;">قائمة الانتظار فارغة — جميع المهام تسعها فترات اليوم وغداً.</p>';
+      }
+
+      // Event bindings
+      document.getElementById('taskForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const titleEl = document.getElementById('taskTitle');
+        const qtyEl = document.getElementById('taskQty');
+        const title = titleEl.value.trim();
+        if (!title) return;
+
+        const rawQty = parseFloat(normalizeDigits(qtyEl.value));
+        state.tasks.push({
+          id: `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          quantity: Number.isFinite(rawQty) && rawQty > 0 ? rawQty : null,
+          unit: document.getElementById('taskUnit').value,
+          domain: document.getElementById('taskDomain').value,
+          priority: document.getElementById('taskPriority').value,
+          proof: null
+        });
+
+        titleEl.value = '';
+        qtyEl.value = '';
+        recomputeSchedule();
+        render();
+        showBanner('ok', 'تمت إضافة المهمة وحساب مدتها بالمعدل.');
+      });
+
+      document.getElementById('slotForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const start = document.getElementById('slotStart').value;
+        const end = document.getElementById('slotEnd').value;
+        if (toMinutes(end) <= toMinutes(start)) {
+          showBanner('err', 'وقت النهاية يجب أن يكون بعد وقت البداية.');
+          return;
+        }
+        const target = state.slotTab === 'today' ? state.todaySlots : state.tomorrowSlots;
+        target.push({ id: `slot_${Date.now()}`, start, end });
+        target.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+        recomputeSchedule();
+        render();
+      });
+
+      document.getElementById('breakInput').addEventListener('change', e => {
+        state.breakMin = clamp(Number(e.target.value) || 0, 0, 60);
+        recomputeSchedule();
+        render();
+      });
+
+      document.getElementById('recomputeBtn').addEventListener('click', () => {
+        recomputeSchedule();
+        render();
+        showBanner('ok', 'تمت إعادة الجدولة المتتالية.');
+      });
+
+      document.getElementById('slotTabToday').addEventListener('click', () => { state.slotTab = 'today'; render(); });
+      document.getElementById('slotTabTomorrow').addEventListener('click', () => { state.slotTab = 'tomorrow'; render(); });
+      document.getElementById('viewToday').addEventListener('click', () => { state.viewTab = 'today'; render(); });
+      document.getElementById('viewTomorrow').addEventListener('click', () => { state.viewTab = 'tomorrow'; render(); });
+      document.getElementById('viewWaiting').addEventListener('click', () => { state.viewTab = 'waiting'; render(); });
+
+      document.getElementById('copyTodaySlotsBtn').addEventListener('click', copyTodaySlotsToTomorrow);
+      document.getElementById('copyTomorrowPanelBtn').addEventListener('click', copyTodaySlotsToTomorrow);
+
+      document.getElementById('addTomorrow90Btn').addEventListener('click', () => {
+        const last = state.tomorrowSlots[state.tomorrowSlots.length - 1];
+        const startMin = last ? toMinutes(last.end) + 15 : 19 * 60 + 30;
+        state.tomorrowSlots.push({
+          id: `tm_${Date.now()}`,
+          start: toClock(startMin),
+          end: toClock(startMin + 90)
+        });
+        recomputeSchedule();
+        render();
+        showBanner('ok', 'تمت إضافة فترة 90 دقيقة إلى غداً.');
+      });
+
+      document.getElementById('presetBtn').addEventListener('click', () => {
+        const currentTheme = state.theme;
+        state = createDefaultState();
+        state.theme = currentTheme;
+        recomputeSchedule();
+        render();
+        showBanner('ok', 'تم تحميل السيناريو: 30 رياضة + 100 فيزياء + 20 كيمياء + جيم.');
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'monazzami-pro-backup.json';
+        link.click();
+        URL.revokeObjectURL(url);
+        showBanner('ok', 'تم تصدير النسخة الاحتياطية JSON.');
+      });
+
+      document.getElementById('importInput').addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const incoming = JSON.parse(text);
+          const base = createDefaultState();
+          state = {
+            ...base,
+            ...incoming,
+            paces: { ...base.paces, ...(incoming.paces || {}) },
+            calibration: { ...base.calibration, ...(incoming.calibration || {}) },
+            usedHashes: Array.isArray(incoming.usedHashes) ? incoming.usedHashes : [],
+            todaySlots: Array.isArray(incoming.todaySlots) ? incoming.todaySlots : base.todaySlots,
+            tomorrowSlots: Array.isArray(incoming.tomorrowSlots) ? incoming.tomorrowSlots : base.tomorrowSlots,
+            tasks: Array.isArray(incoming.tasks) ? incoming.tasks : base.tasks
+          };
+          recomputeSchedule();
+          render();
+          showBanner('ok', 'تم استيراد الخطة بنجاح.');
+        } catch {
+          showBanner('err', 'ملف JSON غير صالح.');
+        } finally {
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        state = createDefaultState();
+        recomputeSchedule();
+        render();
+        showBanner('warn', 'تمت إعادة ضبط التطبيق إلى الحالة الافتراضية.');
+      });
+
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        render();
+      });
+
+      recomputeSchedule();
+      render();
+    })();
+  </script>
+</body>
+</html>
